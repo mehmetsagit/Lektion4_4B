@@ -1,6 +1,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const icons = {
+ music:'<path d="M9 17V6l12-3v11M9 10l12-3"/><g fill="currentColor"><ellipse cx="5.8" cy="17.8" rx="3.2" ry="2.7"/><ellipse cx="17.8" cy="14.8" rx="3.2" ry="2.7"/></g>',
+ quiet:'<path d="M9 17v-5M9 6l12-3v11M3 3l18 18"/><ellipse cx="5.8" cy="17.8" rx="3.2" ry="2.7" fill="currentColor"/>',
+ chat:'<path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5"/>',
+ pencil:'<path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/>',
  help:'<circle cx="12" cy="12" r="10"/><path d="M8.9 9a3.1 3.1 0 1 1 4.8 2.6c-1.2.7-1.7 1.1-1.7 2.4M12 17.4h.01"/>',
  sound:'<path d="M11 4 5.5 9H2v6h3.5l5.5 5z" fill="currentColor"/><path d="M15 8q4 4 0 8M18.5 4.5q7.5 7.5 0 15"/>',
  mute:'<path d="M11 4 5.5 9H2v6h3.5l5.5 5z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/>',
@@ -42,7 +46,57 @@ const tips=[
 ];
 const game=$('game');
 let screen='home', audioOn=true, context, index=0, round, order, step=0;
-let completed=[false,false];
+let completed=[false,false],musicOn=true,musicPlayer;
+const progressKey='auf-dem-markt.lektion4b.v1';
+function save(){
+ const active=round && {keys:round.keys,picks:round.picks,solved:round.solved};
+ try{
+ localStorage.setItem(progressKey,JSON.stringify({index,active,order,step,completed,audioOn,musicOn}));
+ }catch{}
+}
+function validIds(list,size){
+ return Array.isArray(list)&&new Set(list).size===list.length&&list.every(id=>Number.isInteger(id)&&id>=0&&id<size);
+}
+function restore(){
+ try{
+ const data=JSON.parse(localStorage.getItem(progressKey));
+ if(!data)return;
+ audioOn=data.audioOn!==false;
+ musicOn=data.musicOn!==false;
+ completed=[data.completed?.[0]===true,data.completed?.[1]===true];
+ if(validIds(data.order,lines.length)&&data.order.length===lines.length&&Number.isInteger(data.step)&&data.step>=0&&data.step<=lines.length){
+ order=data.order;step=data.step;
+ }
+ if(!Number.isInteger(data.index)||data.index<0||data.index>words.length)return;
+ index=data.index;
+ if(index===words.length||!data.active)return;
+ newRound();
+ const {keys,picks,solved}=data.active;
+ if(!Array.isArray(keys)||keys.length!==14||!keys.every(k=>typeof k==='string'&&/^[a-zÄä]$/.test(k)))return;
+ if(!validIds(picks,keys.length)||picks.length>round.target.length-round.prefix.length)return;
+ const pool=keys.slice();
+ for(const c of [...round.target].filter((_,i)=>!given(i))){
+ const slot=pool.indexOf(c);
+ if(slot<0)return;
+ pool.splice(slot,1);
+ }
+ round.keys=keys;round.picks=picks;
+ round.solved=solved===true&&[...round.target].every((c,i)=>answer(i)===c);
+ }catch{}
+}
+function syncMusic(){
+ const play=musicOn&&!document.hidden;
+ try{
+ if(play){
+ context ||= new AudioContext();
+ if(context.state==='suspended')context.resume().catch(()=>{});
+ musicPlayer ||= createMusic(context);
+ }
+ musicPlayer?.setPlaying(play);
+ }catch{musicOn=false;settings()}
+}
+document.addEventListener('visibilitychange',()=>{if(musicPlayer)syncMusic()});
+restore();
 function scale(){document.documentElement.style.setProperty('--scale',Math.min(innerWidth/1920,innerHeight/1080))}
 addEventListener('resize',scale);scale();
 function shuffled(values){
@@ -68,11 +122,15 @@ function configure(id,key,label){
  const el=$(id);el.innerHTML=icon(key);el.setAttribute('aria-label',label);el.title=label;
 }
 function settings(){
- configure('sound',audioOn?'sound':'mute',audioOn?'Ton aus':'Ton an');
+ configure('music',musicOn?'music':'quiet',musicOn?'Musik ausschalten':'Musik einschalten');
+ $('music').setAttribute('aria-pressed',musicOn);
+ configure('sound',audioOn?'sound':'mute',audioOn?'Effekte ausschalten':'Effekte einschalten');
+ $('sound').setAttribute('aria-pressed',audioOn);
  configure('full',document.fullscreenElement?'exit':'full',document.fullscreenElement?'Vollbild verlassen':'Vollbild');
 }
 settings();
-$('sound').onclick=()=>{audioOn=!audioOn;settings();sound()};
+$('sound').onclick=()=>{audioOn=!audioOn;settings();save();sound()};
+$('music').onclick=()=>{musicOn=!musicOn;syncMusic();settings();save()};
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
  catch{$('full').title='Vollbild mit F11'}
@@ -84,29 +142,40 @@ $('help').onclick=()=>{
  $('instructions').showModal();sound()
 };
 $('close').onclick=$('ok').onclick=()=>$('instructions').close();
-function label(i){return '<span class="label '+(i?'orange':'')+'">2'+(i?'b':'a')+'</span>'}
+function label(i){return '<span class="label '+(i?'orange':'')+'">'+icon(i?'chat':'pencil')+'</span>'}
 function show(page,html,part){
  cancelDrag();
  screen=page;
  $('stage').classList.toggle('dialogue',page==='talk');
  $('stage').classList.toggle('play',page!=='home');
- $('brand').innerHTML=page==='home'?'<div class="lesson"><span class="flag"></span>Lektion 4B</div>':'<button class="round" aria-label="Startseite" title="Startseite" id="back">'+icon('home')+'</button>';
+ $('brand').innerHTML=page==='home'?'<div class="lesson"><span class="flag"></span>Essen macht Freude!</div>':'<button class="round" aria-label="Startseite" title="Startseite" id="back">'+icon('home')+'</button>';
  if($('back'))$('back').onclick=()=>{sound();home()};
- $('heading').innerHTML=part==null?'':label(part)+'<h1>'+titles[part]+'</h1>';
+ $('heading').innerHTML=part==null?'':'<h1>'+titles[part]+'</h1>';
  game.innerHTML=html;
  game.focus({preventScroll:true});$('announcement').textContent='';
  $('confetti').replaceChildren();
+}
+function resumeBadge(i){
+ const count=i?step:index+Number(Boolean(round?.solved));
+ const total=i?lines.length:words.length;
+ const active=i?step>0&&step<total:index<total&&(index>0||round?.picks.length);
+ return active?'<span class="resume">Weiter · '+count+' / '+total+'</span>':'';
 }
 function home(){
  show('home',`<div class="home">
  <h1 class="hero">${icon('rays')}<span>Auf dem <b>Markt!</b></span>${icon('rays')}</h1>
  <p class="invite">Wähle eine Aufgabe.</p>
  <div class="cards">${titles.map((title,i)=>`<button class="card ${i?'orange':''}" data-action="start" data-i="${i}">
- <span class="photo"><img src="${covers[i]}" alt=""></span>${label(i)}
+ <span class="photo"><img src="${covers[i]}" alt=""></span>${resumeBadge(i)}
  ${completed[i]?'<span class="done">'+icon('check')+' Geschafft!</span>':''}
- <span class="caption">${title}<span class="arrow">${icon('arrow')}</span></span></button>`).join('')}</div></div>`);
+ <span class="caption">${title}<span class="arrow">${icon('arrow')}</span></span></button>`).join('')}</div>
+ ${(index||round?.picks.length||step||completed.some(Boolean))?`<button class="resetAll" data-action="clear">${icon('retry')} Fortschritt zurücksetzen</button>`:''}
+ <dialog id="clearModal" aria-labelledby="clearTitle"><h2 id="clearTitle">Fortschritt zurücksetzen?</h2>
+ <p lang="tr">İki etkinlikteki ilerlemen silinecek. Baştan başlamak istiyor musun?</p>
+ <div class="row">${button('cancel','Abbrechen','close','action alt')}${button('confirm','Zurücksetzen','retry')}</div></dialog></div>`);
 }
 function start(i,fresh=false){
+ syncMusic();
  if(i===0){
  if(fresh||index===words.length){index=0;round=null}
  if(!round)newRound();
@@ -118,6 +187,7 @@ function start(i,fresh=false){
  }
  talkPage()
  }
+ save();
 }
 function progress(n,count){
  return `<div class="progress">${Array.from({length:count},(_,i)=>'<i class="'+(i<n?'past':i===n?'active':'')+'"></i>').join('')}<span>${Math.min(n+1,count)} / ${count}</span></div>`
@@ -154,6 +224,7 @@ function offset(i){return i<3?i:i-round.prefix.length}
 function answer(i){return given(i)?round.target[i]:round.keys[round.picks[offset(i)]]}
 function isFull(){return round.picks.length===round.target.length-round.prefix.length}
 function updateLetters(){
+ save();
  const r=round;
  $('slots').innerHTML=[...r.target].map((letter,i)=>{
  const value=answer(i),j=offset(i);
@@ -208,7 +279,7 @@ function talkPage(){
  <div id="choices">${order.map(i=>`<button class="choice role${i%2}${lines[i].length>40?' long':''}" data-action="sentence" data-i="${i}"><b>${i%2?'Kunde':'Verkäufer'}</b><span>${lines[i]}</span></button>`).join('')}</div>
  <div id="mistake" role="status"></div></section>
  <dialog id="talkModal" aria-labelledby="modalTitle"></dialog>`);
- $('brand').insertAdjacentHTML('beforeend','<div class="crumb"><b>2b</b>Einkaufsdialog</div>');
+ $('brand').insertAdjacentHTML('beforeend','<div class="crumb">der Einkaufsdialog</div>');
  drawTalk();
 }
 function drawTalk(){
@@ -245,8 +316,9 @@ function choose(i){
  step++;drawTalk();
  $('sequence').children[i].classList.add('arrived');
  if(step===lines.length){
- completed[1]=true;sound('win');talkModal(true);
+ completed[1]=true;save();sound('win');talkModal(true);
  }else{
+ save();
  if(keyboard)document.querySelector('.choice:enabled').focus();
  sound('right');
  }
@@ -256,7 +328,7 @@ function talkModal(won){
  modal.innerHTML=`<button class="round dismiss" data-action="dismiss" aria-label="Schließen">${icon('close')}</button>
  <div class="emblem">${icon(won?'check':'retry')}</div>
  <h2 id="modalTitle">${won?'Super gemacht!':'Neu starten?'}</h2>
- ${won?'<p>Einkaufsdialog · 9 von 9 richtig</p>':'<p lang="tr">Diyaloğu baştan başlatmak istiyor musun?</p>'}
+ ${won?'<p>der Einkaufsdialog · 9 von 9 richtig</p>':'<p lang="tr">Diyaloğu baştan başlatmak istiyor musun?</p>'}
  <div class="row">${button('dismiss',won?'Lösungen':'Abbrechen',won?'check':'close','action alt')}
  ${won?button('home','Zur Übersicht','arrow'):button('restart','Neu starten','retry')}</div>`;
  modal.showModal();
@@ -316,19 +388,23 @@ function celebrate(layer=$('confetti')){
  layer.innerHTML=Array.from({length:80},(_,i)=>`<i style="left:${Math.random()*97}%;background:${['#ffd046','#f67547','#61d296','#fff9cb'][i%4]};animation-delay:${Math.random()*.9}s"></i>`).join('');
 }
 function finish(i){
- completed[i]=true;
+ completed[i]=true;save();
  const all=completed.every(Boolean);
  const title=all?'Alles geschafft!':'Sehr gut!';
  const detail=i===0?'Du hast alle 5 Pluralformen gefunden.':'Du hast alle 9 Sätze richtig geordnet.';
  const review=i===0?words.map(([a,b])=>'<div class="result-line"><b>'+a+'</b>'+icon('arrow')+'<b>'+b+'</b></div>').join(''):'';
  show('result',`<section class="summary panel"><div class="prize"></div><h2>${title}</h2><p>${detail}</p>${review}
- <div class="row">${button('again','Noch einmal','retry','action alt')}${i===0?button('goTalk','Weiter zu 2b','arrow'):all?button('home','Startseite','home'):button('goWord','Weiter zu 2a','arrow')}</div></section>`,i);
+ <div class="row">${button('again','Noch einmal','retry','action alt')}${i===0?button('goTalk','Weiter zum Dialog','arrow'):all?button('home','Startseite','home'):button('goWord','Weiter zur Mehrzahl','arrow')}</div></section>`,i);
  game.dataset.result=i;celebrate();sound('win');
 }
 game.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
  const i=+b.dataset.i;
  const actions={
+ clear:()=>$('clearModal').showModal(),cancel:()=>$('clearModal').close(),
+ confirm:()=>{
+ $('clearModal').close();index=step=0;round=order=null;completed=[false,false];save();home();
+ },
  start:()=>{sound();start(i)},key:()=>enterLetter(i),remove:()=>removeLetter(i),erase:()=>removeLetter(-1),
  hint,check,next:advance,sentence:()=>choose(i),reset:()=>talkModal(false),
  dismiss:()=>$('talkModal').close(),restart:()=>{$('talkModal').close();start(1,true)},

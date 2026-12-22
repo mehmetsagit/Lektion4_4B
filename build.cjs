@@ -10,6 +10,7 @@ function embed(s){
 }
 const licenses=['fredoka','nunito'].map(font=>read('assets/'+font+'-LICENSE.txt')).join('\n');
 const html=read('index.html')
+ .replace('<script src="music.js"></script>',()=>'<script>'+read('music.js')+'</script>')
  .replace('<link rel="stylesheet" href="game.css">',()=>'<style>'+embed(read('game.css'))+'</style>\n<!--\n'+licenses+'\n-->')
  .replace('<script src="game.js"></script>',()=>'<script>'+embed(read('game.js'))+'</script>');
 fs.writeFileSync('Auf dem Markt.html',html);
