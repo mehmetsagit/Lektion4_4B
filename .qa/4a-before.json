@@ -1,0 +1,218 @@
+[
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\app.js",
+    "Hash": "5EB04006CA0B013D2371A7A57B623386108F750E82A1826B7C3E183149451DC2"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\Giris.png",
+    "Hash": "98C9D258656B5196A008A31A235AB1BBBFB2D5E1BA2BB4281546916E782BF3AD"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\Im Supermarkt - Kaynak.zip",
+    "Hash": "F48EC79D8393B97D286ECABE3193F2DFBE60B419261974E017CC88B97F8FB6B6"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\Im Supermarkt.html",
+    "Hash": "1AAF12CA81C2094B3C9BF70EC084896931DC4AD05C65B16042A9224E9C3EF69C"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\index.html",
+    "Hash": "E62858269F74E8040C7B3A12539066C577C79CB286194BC92331E11E4EE539D8"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\style.css",
+    "Hash": "D93FFFE878436A405E1DA4F3E2A6B1D07622D9F28ECAC2990EA0ECBF3633E8B0"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\a-solved.jpg",
+    "Hash": "D045A09250CCCA81C679800D6EF8E05FEFA562E2FC4896C2F786223D7F81B472"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\a.jpg",
+    "Hash": "92F170767E1B4C34ADF30D4A4160CEDBF5F48FD5B46B3F091A461E0B5053910F"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\assets.cjs",
+    "Hash": "44B8F12F5448622D36EF34757563B672274BA2F4F585C894711D54CFF0A379E6"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\Bildprompts.txt",
+    "Hash": "90F0961BC833BF0FF23308FD648383DFA3D83B2811F114E34E6E76240B5222BF"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\build.cjs",
+    "Hash": "5DB274E4E4D354FFEAEE78EC668E442388E80FA356EAEDD267B82A36147229D9"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\check.cjs",
+    "Hash": "A56BC32515FCECCEC17C3326539CB15DE453FF48140A99B45C2F695A852A7D95"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\d-solved.jpg",
+    "Hash": "6DF1897BB5C46C6FB81166C5FB5075AF4E2D188CE933CB645928A5ACF9FE11C5"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\d.jpg",
+    "Hash": "887563A7DC707120C7E973C345562AF85F9108B5E0DA820D233E47CC12981FB0"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\end.jpg",
+    "Hash": "31A06DD2FCDF179C98EA50EDA5D239972A28A676153AE4E661F4B44C84607755"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\help.jpg",
+    "Hash": "43F1240A1B4CD58B9BB993CE56782C9C5C04A830B7B46273A3D78705862882B9"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\image1.png",
+    "Hash": "EE43330F683BA610F4A5F95DBA3B59BB4E0BB2BA608A679268D292EF78B7AF7F"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\image2.png",
+    "Hash": "4F8B933A66F0155FE795AB5F97A55531FA6C0A84C599B3F359160DF51307C49F"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\image3.png",
+    "Hash": "83F28887AFBBE7E365B579E87A725CFA228D13706B4C5E1E0C8E5E89D2230511"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\level0.jpg",
+    "Hash": "3A761A7D39DA1D20BD8EF8D75C9674766C462A25ED6E7BFBC2114A13087BF6CA"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\level0.png",
+    "Hash": "2723630B48ECDE76E08FD3F0A82C37FD830CBD083C468D7BBCA023AC6A16D921"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\level1.jpg",
+    "Hash": "46A5618238744DA9A190F6E63483AA440F636802634DD7C0194CDAAD732EB74B"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\level1.png",
+    "Hash": "BA6E285AA0DB7EB91EF968EA27347E3B27C73540BF0870431A1B56DE14A61EF1"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\level2.jpg",
+    "Hash": "B38729C668709ED7145139070AD57502CE75D6C2C28D576C48A9F1D7A19A3E5E"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\level2.png",
+    "Hash": "DF346E5AC70BDCF55B5464770D7ABC75E8306EC355ECDE5FFD37528B30D55E0E"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\level3.jpg",
+    "Hash": "825D58F6AE1DD7F3E95DB0554F824ADA5713232C4053668869D729ED31CB8E5D"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\level3.png",
+    "Hash": "CCB4DC49A44818A8763C953DDC7FAD80230684F9C04426B3CB50447270A3CA72"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\main.jpg",
+    "Hash": "2D674E652C3A2307CFCBECF84D1C1D56384AA9E3BF68109DF6AB6273E2E3FFFB"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\main.png",
+    "Hash": "98C9D258656B5196A008A31A235AB1BBBFB2D5E1BA2BB4281546916E782BF3AD"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\menu-done.jpg",
+    "Hash": "F3163B3F8FFEBE3856C694FAD38A8DF09C66A98EC1E28E6D984BEB486B3EBA43"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\test.cjs",
+    "Hash": "E552DE92AB95F701EE60FB6140FFAFCC1F5F7F70659E58F2EC876C843E8B0761"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\.qa\\win.jpg",
+    "Hash": "B9190AC27207000E1426FB8C1BFA134CB60A6E05366ECDFA6C4C23EEE9E4A820"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen0.webp",
+    "Hash": "C41EFDC7A4821FB8E77E859795E17E4653E4318D9D6B4DA36DA194690ED57C76"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen1.webp",
+    "Hash": "3E5455121F83917858C64C55561E9093298B3B856370C5908469AF9F039AC631"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen10.webp",
+    "Hash": "0671259EE874F99A4E9D39B7C91F30978B7F6F91442BB16BEC52E5D70FC2D7B5"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen11.webp",
+    "Hash": "2B5728F2D8F3D2566035025571ED3057D84B082D22208FD400AA9614394AB321"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen2.webp",
+    "Hash": "B913192AEF1AF7E3DC4A57A8341390EFE6D6F6822F0AB9DFE571E6E3DD5CE98C"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen3.webp",
+    "Hash": "D50E0C2E0E64123F34F6CA17DDD5F9777A5F0B04D9CB7D1B54F60517899DD0CA"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen4.webp",
+    "Hash": "E466C398DC2F81C45F83A2471E81955FE4AC4D0137A0D497613C888FB818ED50"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen5.webp",
+    "Hash": "2BC4541D43EB79907CCEDF3561157EE6B7BE384BD737F43BDC5D060A72BAFEC7"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen6.webp",
+    "Hash": "54CA8225EDF956235FAA416ABE16019917F7FD07D45BE89A09D731B93F54DECE"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen7.webp",
+    "Hash": "2AD6BA688A6D124758CFA88564ACD24075A35DD6FAE1816C0E96200B43485BA1"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen8.webp",
+    "Hash": "5AD11CF2C323D91B24BE6ECF509B5DA2978C98F87FD362C6782C971FD2B21854"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\essen9.webp",
+    "Hash": "C6A23384FFD01A7926176B0BEF3ED7F17C3E4CC06969C865D0046E41E35D4122"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\fredoka-LICENSE.txt",
+    "Hash": "9BBD4F5F107895D5A213579B73821FADD05105241CF4360E86050199FCFD6034"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\fredoka.woff2",
+    "Hash": "99D6C78E043710D4F83ED90716779798B7B04EB690F73E0AD0E8F32D1F0E98C2"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\ImageGen.txt",
+    "Hash": "90F0961BC833BF0FF23308FD648383DFA3D83B2811F114E34E6E76240B5222BF"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\markt.webp",
+    "Hash": "5336B2F0B1D69C51F21EED00F0DB9EA4276DD4038AA97C3F316E1F85B663F442"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\nunito-LICENSE.txt",
+    "Hash": "40991BFA02AC620AAE16DC527F3C47765A25E43F270D4C301EE6AB663A8D9015"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\nunito.woff2",
+    "Hash": "BA344451EAB25B217A165363B1982048A5E5830A0DAF36577973955A04CAC793"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\spiel0.webp",
+    "Hash": "CCA223ED1E08CD8E73C8B7AEB18DC709A503523E34BF211C9D026416B4B626AB"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\spiel1.webp",
+    "Hash": "E499D1CD5D5305DBC2E4C93F1E2F42CADC24A7104F73FB5D007D9D842EBA8E42"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\spiel2.webp",
+    "Hash": "A4770CB567EB7A85FAD4EF0860F0E1993F71D27FF78C5F0DA671DC6764F8F304"
+  },
+  {
+    "Path": "C:\\Users\\TEGM_Bilisim\\Desktop\\LEKTION 4 -4A\\assets\\spiel3.webp",
+    "Hash": "49670619E80768E635E08ABD379FCA3ED6B224E1300A62285AC2D5C1A84FCB5A"
+  }
+]

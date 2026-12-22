@@ -1,0 +1,357 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const icons = {
+ help:'<circle cx="12" cy="12" r="10"/><path d="M8.9 9a3.1 3.1 0 1 1 4.8 2.6c-1.2.7-1.7 1.1-1.7 2.4M12 17.4h.01"/>',
+ sound:'<path d="M11 4 5.5 9H2v6h3.5l5.5 5z" fill="currentColor"/><path d="M15 8q4 4 0 8M18.5 4.5q7.5 7.5 0 15"/>',
+ mute:'<path d="M11 4 5.5 9H2v6h3.5l5.5 5z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/>',
+ full:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',
+ exit:'<path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/>',
+ home:'<path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/>',
+ arrow:'<path stroke-width="3" d="M3 12h17m-7-7 7 7-7 7"/>',
+ check:'<path stroke-width="3" d="m4 13 5 5 11-12"/>',
+ close:'<path d="m5 5 14 14M19 5 5 19"/>',
+ erase:'<path d="M8 5h13v14H8l-6-7zM12 9l6 6m0-6-6 6"/>',
+ retry:'<path d="M3 4v6h6M3.4 10a9 9 0 1 1 1 7"/>',
+ hint:'<path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/>',
+ rays:'<path stroke-width="3" d="m20 7-5-4m3 10-14-1m16 6-7 3"/>'
+};
+function icon(key){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>'}
+const titles=['Schreibe die Mehrzahl.','Ordne den Dialog.'];
+const covers=['assets/basket.webp','assets/dialog.webp'];
+const words=[
+ ['die Tomate','die Tomaten','To'],
+ ['die Banane','die Bananen','Ba'],
+ ['die Kartoffel','die Kartoffeln','Ka'],
+ ['der Paprika','die Paprikas','Pa'],
+ ['der Apfel','die Äpfel','']
+];
+const lines=[
+ 'Frische Tomaten! Frische Äpfel!',
+ 'Guten Tag!',
+ 'Guten Tag! Was möchten Sie?',
+ 'Ich möchte 1 Kilo Tomaten und 2 Äpfel. Wie viel kostet das?',
+ '1 Kilo Tomaten kostet 20 TL und die Äpfel kosten 10 TL.',
+ 'Okay, ich nehme das.',
+ 'Das macht 30 TL.',
+ 'Danke schön!',
+ 'Bitte schön!'
+];
+const tips=[
+ ['Wähle die Buchstaben für die Mehrzahl. Schreibe auch den Artikel. Die grünen Buchstaben stehen schon da. Klicke dann auf „Prüfen“.','Çoğul biçimi artikeliyle birlikte yaz. Yeşil harfler hazır. Ekrandaki harfleri veya klavyeyi kullan. „Prüfen“ ile kontrol et. Silmek için harfe dokun ya da geri sil tuşunu kullan.'],
+ ['Wähle rechts den nächsten Satz oder ziehe ihn in den Dialog. Grün steht für den Verkäufer, Lila für den Kunden.','Sağdan sıradaki cümleyi seç veya soldaki konuşmaya sürükle. Yeşil satıcıyı, mor müşteriyi gösterir. Satıcının ürünlerini tanıttığı cümleyle başla.']
+];
+const game=$('game');
+let screen='home', audioOn=true, context, index=0, round, order, step=0;
+let completed=[false,false];
+function scale(){document.documentElement.style.setProperty('--scale',Math.min(innerWidth/1920,innerHeight/1080))}
+addEventListener('resize',scale);scale();
+function shuffled(values){
+ const a=values.slice();
+ for(let i=a.length-1;i>0;--i){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a;
+}
+function sound(type='tap'){
+ if(!audioOn || !window.AudioContext)return;
+ try{
+ context ||= new AudioContext();
+ if(context.state==='suspended')context.resume().catch(()=>{});
+ const notes={tap:[540],bad:[295,212],hint:[620,790],right:[523,659,784],win:[523,659,784,1047,1319]}[type];
+ notes.forEach((hz,i)=>{
+ const osc=context.createOscillator(), g=context.createGain(),time=context.currentTime+i*.107;
+ osc.type='sine';osc.frequency.value=hz;osc.connect(g).connect(context.destination);
+ g.gain.setValueAtTime(.001,time);g.gain.exponentialRampToValueAtTime(.105,time+.012);
+ g.gain.exponentialRampToValueAtTime(.0001,time+(type==='tap'?.105:.38));osc.start(time);osc.stop(time+.42);
+ });
+ }catch{}
+}
+function configure(id,key,label){
+ const el=$(id);el.innerHTML=icon(key);el.setAttribute('aria-label',label);el.title=label;
+}
+function settings(){
+ configure('sound',audioOn?'sound':'mute',audioOn?'Ton aus':'Ton an');
+ configure('full',document.fullscreenElement?'exit':'full',document.fullscreenElement?'Vollbild verlassen':'Vollbild');
+}
+settings();
+$('sound').onclick=()=>{audioOn=!audioOn;settings();sound()};
+$('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{$('full').title='Vollbild mit F11'}
+};
+document.addEventListener('fullscreenchange',settings);
+$('help').innerHTML=icon('help');$('close').innerHTML=icon('close');
+$('help').onclick=()=>{
+ $('tips').innerHTML=tips.map(([de,tr],i)=>screen==='word'&&i===1||screen==='talk'&&i===0?'':'<div class="help-row">'+label(i)+'<div><p>'+de+'</p><p lang="tr">'+tr+'</p></div></div>').join('');
+ $('instructions').showModal();sound()
+};
+$('close').onclick=$('ok').onclick=()=>$('instructions').close();
+function label(i){return '<span class="label '+(i?'orange':'')+'">2'+(i?'b':'a')+'</span>'}
+function show(page,html,part){
+ cancelDrag();
+ screen=page;
+ $('stage').classList.toggle('dialogue',page==='talk');
+ $('stage').classList.toggle('play',page!=='home');
+ $('brand').innerHTML=page==='home'?'<div class="lesson"><span class="flag"></span>Lektion 4B</div>':'<button class="round" aria-label="Startseite" title="Startseite" id="back">'+icon('home')+'</button>';
+ if($('back'))$('back').onclick=()=>{sound();home()};
+ $('heading').innerHTML=part==null?'':label(part)+'<h1>'+titles[part]+'</h1>';
+ game.innerHTML=html;
+ game.focus({preventScroll:true});$('announcement').textContent='';
+ $('confetti').replaceChildren();
+}
+function home(){
+ show('home',`<div class="home">
+ <h1 class="hero">${icon('rays')}<span>Auf dem <b>Markt!</b></span>${icon('rays')}</h1>
+ <p class="invite">Wähle eine Aufgabe.</p>
+ <div class="cards">${titles.map((title,i)=>`<button class="card ${i?'orange':''}" data-action="start" data-i="${i}">
+ <span class="photo"><img src="${covers[i]}" alt=""></span>${label(i)}
+ ${completed[i]?'<span class="done">'+icon('check')+' Geschafft!</span>':''}
+ <span class="caption">${title}<span class="arrow">${icon('arrow')}</span></span></button>`).join('')}</div></div>`);
+}
+function start(i,fresh=false){
+ if(i===0){
+ if(fresh||index===words.length){index=0;round=null}
+ if(!round)newRound();
+ wordPage()
+ }else{
+ if(fresh||!order||step===lines.length){
+ step=0;
+ do{order=shuffled(lines.map((_,i)=>i))}while(order.some((id,i)=>id===i));
+ }
+ talkPage()
+ }
+}
+function progress(n,count){
+ return `<div class="progress">${Array.from({length:count},(_,i)=>'<i class="'+(i<n?'past':i===n?'active':'')+'"></i>').join('')}<span>${Math.min(n+1,count)} / ${count}</span></div>`
+}
+function button(action,name,key,style='action'){
+ return `<button class="${style}" data-action="${action}">${key!=='arrow'?icon(key):''}${name}${key==='arrow'?icon(key):''}</button>`
+}
+function feedback(message='',bad=false){
+ $('msg').className='feedback'+(bad?' error':'');
+ $('msg').innerHTML=(message?icon(bad?'retry':'check'):'')+message;
+ $('announcement').textContent=message;
+}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+function newRound(){
+ const [,plural,prefix]=words[index],target=plural.replace(' ','');
+ const missing=[...target.slice(0,3),...target.slice(3+prefix.length)];
+ const extras=shuffled([...'snruoetmadilfkpbä'].filter(x=>!target.toLowerCase().includes(x))).slice(0,14-missing.length);
+ round={target,prefix,keys:shuffled([...missing,...extras]),picks:[],solved:false,wrong:[]};
+}
+function wordPage(){
+ const pos=(index%3*50)+'% '+(index>2?100:0)+'%';
+ show('word',`<div class="task panel"><section class="singular"><div class="product" style="--pos:${pos}"></div>
+ <p class="eyebrow">Einzahl</p><h2>${words[index][0]}</h2></section>
+ <section class="plural">${progress(index,5)}<h2 class="eyebrow">Mehrzahl</h2>
+ <div class="slots" id="slots"></div><div class="feedback" id="msg"></div>
+ <div class="keys" id="keys">${round.keys.map((k,i)=>`<button class="key" data-action="key" data-i="${i}">${k}</button>`).join('')}</div>
+ <div class="tools" id="tools">${button('hint','Tipp','hint','tool')}${button('erase','Löschen','erase','tool')}${button('check','Prüfen','check')}</div>
+ </section></div>`,0);
+ updateLetters();
+ if(round.solved)wordSuccess();
+}
+function given(i){return i>=3&&i<3+round.prefix.length}
+function offset(i){return i<3?i:i-round.prefix.length}
+function answer(i){return given(i)?round.target[i]:round.keys[round.picks[offset(i)]]}
+function isFull(){return round.picks.length===round.target.length-round.prefix.length}
+function updateLetters(){
+ const r=round;
+ $('slots').innerHTML=[...r.target].map((letter,i)=>{
+ const value=answer(i),j=offset(i);
+ const state=r.solved?'correct':given(i)?'given':r.wrong.includes(i)?'wrong':value?'filled':r.picks.length===j?'current':'';
+ return value&&!given(i)&&!r.solved?`<button class="slot ${state}" aria-label="${value} entfernen" data-action="remove" data-i="${j}">${value}</button>`:`<span class="slot ${state}">${value||''}</span>`
+ }).join('');
+ document.querySelectorAll('.key').forEach((b,i)=>{b.disabled=r.picks.includes(i)||isFull()});
+ document.querySelector('[data-action="erase"]').disabled=!r.picks.length;
+ document.querySelector('[data-action="check"]').disabled=!isFull();
+}
+function enterLetter(i){
+ if(round.solved||i<0||round.picks.includes(i)||isFull())return;
+ round.skip='';round.picks.push(i);round.wrong=[];feedback();updateLetters();sound();
+}
+function removeLetter(i){
+ if(round.solved||!round.picks.length)return;
+ round.skip='';round.picks.splice(i,1);round.wrong=[];feedback();updateLetters();sound();
+}
+function hint(){
+ const r=round,i=[...r.target].findIndex((v,n)=>v!==answer(n));
+ if(i===-1){check();return}
+ r.picks.length=offset(i);
+ const key=r.keys.findIndex((k,j)=>k===r.target[i]&&!r.picks.includes(j));
+ enterLetter(key);sound('hint');
+}
+function check(){
+ if(round.solved||!isFull())return;
+ round.wrong=[...round.target].map((v,i)=>answer(i)===v?-1:i).filter(i=>i>=0);
+ if(round.wrong.length){
+ updateLetters();feedback('Versuch es noch einmal!',true);shake($('slots'));sound('bad');return;
+ }
+ round.solved=true;updateLetters();wordSuccess();sound('right');
+}
+function wordSuccess(){
+ feedback('Richtig!');
+ $('keys').className='stack';$('keys').innerHTML='<h2>'+words[index][1]+'</h2>';
+ $('tools').innerHTML=button('next',index===4?'Ergebnis':'Weiter','arrow');
+}
+function advance(){
+ if(!round.solved)return;
+ index++;round=null;
+ if(index===words.length){finish(0);return}
+ newRound();wordPage();sound()
+}
+function talkPage(){
+ show('talk',`<section class="talk">
+ <div class="instruction"><h1>Ordne den Dialog.</h1>
+ <div class="meter"><div><i id="fill"></i></div><b id="count"></b></div>
+ <button class="refresh" data-action="reset" title="Neu starten" aria-label="Neu starten">${icon('retry')}</button></div>
+ <div class="conversation"><div class="people"><span>Verkäufer</span><span>Kunde</span></div>
+ <div id="sequence" role="log" aria-label="Einkaufsdialog"></div></div>
+ <div id="choices">${order.map(i=>`<button class="choice role${i%2}${lines[i].length>40?' long':''}" data-action="sentence" data-i="${i}"><b>${i%2?'Kunde':'Verkäufer'}</b><span>${lines[i]}</span></button>`).join('')}</div>
+ <div id="mistake" role="status"></div></section>
+ <dialog id="talkModal" aria-labelledby="modalTitle"></dialog>`);
+ $('brand').insertAdjacentHTML('beforeend','<div class="crumb"><b>2b</b>Einkaufsdialog</div>');
+ drawTalk();
+}
+function drawTalk(){
+ $('count').textContent=step+' / '+lines.length;
+ $('fill').style.width=100*step/lines.length+'%';
+ $('sequence').innerHTML=lines.slice(0,step).map((s,i)=>`<div class="bubble role${i%2}">${s}</div>`).join('');
+ if(step<lines.length){
+ $('sequence').insertAdjacentHTML('beforeend',`<div class="bubble pending role${step%2}" aria-label="${step%2?'Kunde':'Verkäufer'}">…</div>`);
+ for(const b of $('choices').children){
+ if(+b.dataset.i<step&&!b.disabled){
+ b.disabled=true;b.classList.add('used');b.innerHTML=icon('check');b.setAttribute('aria-label','Richtig');
+ }
+ }
+ }else{
+ $('choices').className='review';
+ $('choices').innerHTML='<img alt="" src="'+covers[1]+'">'+button('home','Zur Übersicht','arrow');
+ }
+}
+let errorTimer,drag;
+function choose(i){
+ if(i<step||screen!=='talk')return;
+ const keyboard=document.activeElement.matches('.choice:focus-visible');
+ clearTimeout(errorTimer);
+ $('mistake').textContent='';
+ document.querySelectorAll('.choice.wrong').forEach(el=>el.classList.remove('wrong','shake'));
+ if(i!==step){
+ const b=document.querySelector('.choice[data-i="'+i+'"]');
+ b.classList.add('wrong');shake(b);sound('bad');
+ const toast=$('mistake');
+ toast.textContent='Versuch es noch einmal!';
+ errorTimer=setTimeout(()=>{toast.textContent='';b.classList.remove('wrong','shake')},1400);
+ return;
+ }
+ step++;drawTalk();
+ $('sequence').children[i].classList.add('arrived');
+ if(step===lines.length){
+ completed[1]=true;sound('win');talkModal(true);
+ }else{
+ if(keyboard)document.querySelector('.choice:enabled').focus();
+ sound('right');
+ }
+}
+function talkModal(won){
+ const modal=$('talkModal');
+ modal.innerHTML=`<button class="round dismiss" data-action="dismiss" aria-label="Schließen">${icon('close')}</button>
+ <div class="emblem">${icon(won?'check':'retry')}</div>
+ <h2 id="modalTitle">${won?'Super gemacht!':'Neu starten?'}</h2>
+ ${won?'<p>Einkaufsdialog · 9 von 9 richtig</p>':'<p lang="tr">Diyaloğu baştan başlatmak istiyor musun?</p>'}
+ <div class="row">${button('dismiss',won?'Lösungen':'Abbrechen',won?'check':'close','action alt')}
+ ${won?button('home','Zur Übersicht','arrow'):button('restart','Neu starten','retry')}</div>`;
+ modal.showModal();
+ modal.querySelector('.action:last-child').focus();
+ if(won){
+ const particles=document.createElement('div');
+ particles.id='sparkles';modal.append(particles);celebrate(particles);
+ }
+}
+function cancelDrag(){
+ if(!drag)return;
+ drag.button.classList.remove('moving');
+ drag.ghost?.remove();
+ document.querySelector('.pending')?.classList.remove('over');
+ drag=null;
+}
+game.addEventListener('pointerdown',e=>{
+ const button=e.target.closest('.choice:enabled');
+ if(button&&e.isPrimary&&e.button===0&&!drag){
+ button.removeEventListener('click',suppressClick,true);
+ drag={button,x:e.clientX,y:e.clientY,id:e.pointerId};
+ button.setPointerCapture(e.pointerId);
+ }
+});
+function insideChat(e){
+ const box=document.querySelector('.conversation').getBoundingClientRect();
+ return e.clientX>=box.left&&e.clientX<=box.right&&e.clientY>=box.top&&e.clientY<=box.bottom;
+}
+game.addEventListener('pointermove',e=>{
+ if(drag?.id!==e.pointerId)return;
+ if(!drag.ghost){
+ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9)return;
+ const ghost=document.createElement('div');
+ ghost.className='ghost';ghost.textContent=drag.button.querySelector('span').textContent;
+ $('stage').append(ghost);drag.ghost=ghost;drag.button.classList.add('moving');
+ }
+ const rect=$('stage').getBoundingClientRect(),scale=rect.width/1920;
+ drag.ghost.style.left=(e.clientX-rect.left)/scale+'px';
+ drag.ghost.style.top=(e.clientY-rect.top)/scale+'px';
+ document.querySelector('.pending').classList.toggle('over',insideChat(e));
+});
+game.addEventListener('pointerup',e=>{
+ if(drag?.id!==e.pointerId)return;
+ const {button,ghost}=drag;
+ cancelDrag();
+ if(ghost){
+ // Ignore only the synthetic click following this drag.
+ button.addEventListener('click',suppressClick,{capture:true,once:true});
+ setTimeout(()=>button.removeEventListener('click',suppressClick,true),400);
+ if(insideChat(e))choose(+button.dataset.i);
+ }
+});
+function suppressClick(e){if(e.detail)e.stopPropagation()}
+game.addEventListener('pointercancel',cancelDrag);
+game.addEventListener('lostpointercapture',cancelDrag);
+function celebrate(layer=$('confetti')){
+ layer.innerHTML=Array.from({length:80},(_,i)=>`<i style="left:${Math.random()*97}%;background:${['#ffd046','#f67547','#61d296','#fff9cb'][i%4]};animation-delay:${Math.random()*.9}s"></i>`).join('');
+}
+function finish(i){
+ completed[i]=true;
+ const all=completed.every(Boolean);
+ const title=all?'Alles geschafft!':'Sehr gut!';
+ const detail=i===0?'Du hast alle 5 Pluralformen gefunden.':'Du hast alle 9 Sätze richtig geordnet.';
+ const review=i===0?words.map(([a,b])=>'<div class="result-line"><b>'+a+'</b>'+icon('arrow')+'<b>'+b+'</b></div>').join(''):'';
+ show('result',`<section class="summary panel"><div class="prize"></div><h2>${title}</h2><p>${detail}</p>${review}
+ <div class="row">${button('again','Noch einmal','retry','action alt')}${i===0?button('goTalk','Weiter zu 2b','arrow'):all?button('home','Startseite','home'):button('goWord','Weiter zu 2a','arrow')}</div></section>`,i);
+ game.dataset.result=i;celebrate();sound('win');
+}
+game.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const i=+b.dataset.i;
+ const actions={
+ start:()=>{sound();start(i)},key:()=>enterLetter(i),remove:()=>removeLetter(i),erase:()=>removeLetter(-1),
+ hint,check,next:advance,sentence:()=>choose(i),reset:()=>talkModal(false),
+ dismiss:()=>$('talkModal').close(),restart:()=>{$('talkModal').close();start(1,true)},
+ again:()=>start(+game.dataset.result,true),goTalk:()=>start(1),goWord:()=>start(0),home
+ };
+ actions[b.dataset.action]?.()
+});
+document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ if(e.key==='Escape'&&screen!=='home'&&!document.fullscreenElement){home();return}
+ if(screen!=='word')return;
+ if(e.key==='Enter'&&!e.target.closest('button')){e.preventDefault();round.solved?advance():check();return}
+ if(round.solved)return;
+ if(e.key==='Backspace'){e.preventDefault();removeLetter(-1);return}
+ if(/^[a-zäİı]$/i.test(e.key)){
+ const k=e.key.replace(/[İı]/,'i').toLowerCase();
+ // In Paprikas the first missing letter repeats the initial P.
+ if(index===3&&round.picks.length===4&&answer(5)==='p'&&k==='a'){removeLetter(-1);return}
+ if(index!==3&&round.picks.length===3&&round.prefix&&k===round.prefix[0].toLowerCase()){round.skip=round.prefix[1];return}
+ if(round.picks.length===3&&round.skip===k){round.skip='';return}
+ round.skip='';
+ const j=round.keys.findIndex((v,n)=>v.toLowerCase()===k&&!round.picks.includes(n));
+ if(j>=0)enterLetter(j);else if(!isFull()){shake($('keys'));sound('bad')}
+ }
+});
+home();

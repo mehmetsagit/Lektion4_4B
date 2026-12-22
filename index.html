@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Auf dem Markt! · Lektion 4B</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div id="stage">
+<header>
+<div id="brand"></div>
+<div id="heading"></div>
+<nav aria-label="Einstellungen">
+<button id="help" class="round" aria-label="Hilfe" title="Hilfe / Yardım"></button>
+<button id="sound" class="round"></button>
+<button id="full" class="round"></button>
+</nav>
+</header>
+<main id="game" tabindex="-1"></main>
+<div id="announcement" role="status" class="sr"></div>
+<div id="confetti" aria-hidden="true"></div>
+<dialog aria-labelledby="helpTitle" id="instructions">
+<button class="round" id="close" aria-label="Schließen"></button>
+<h2 id="helpTitle">So geht’s!</h2>
+<div id="tips"></div>
+<button class="action" id="ok">Alles klar!</button>
+</dialog>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
