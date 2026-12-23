@@ -558,7 +558,7 @@ let completed=[false,false],musicOn=true,musicPlayer;
 const progressKey='auf-dem-markt.lektion4b.v1';
 const hintLimit=2;
 function save(){
- const active=round && {keys:round.keys,picks:round.picks,history:round.history,selected:round.selected,solved:round.solved,hints:round.hints};
+ const active=round && {keys:round.keys,picks:round.picks,history:round.history,selected:round.selected,solved:round.solved,hints:round.hints,wrong:round.wrong};
  try{
  localStorage.setItem(progressKey,JSON.stringify({index,active,order,step,completed,audioOn,musicOn}));
  }catch{}
@@ -600,6 +600,9 @@ function restore(){
  round.history=validIds(history,round.picks.length)&&history.length===filled.length&&history.every(j=>filled.includes(j))?history:filled;
  if(Number.isInteger(data.active.hints))round.hints=Math.max(0,Math.min(hintLimit,data.active.hints));
  round.solved=solved===true&&[...round.target].every((c,i)=>answer(i)===c);
+ if(validIds(data.active.wrong,round.target.length)){
+ round.wrong=data.active.wrong.filter(i=>answer(i)&&answer(i)!==round.target[i]);
+ }
  }catch{}
 }
 function syncMusic(){
@@ -773,6 +776,7 @@ function updateLetters(){
 function clearSlot(slot){
  const key=round.picks[slot];
  round.picks[slot]=null;
+ round.wrong=round.wrong.filter(i=>offset(i)!==slot);
  round.history=round.history.filter(j=>j!==slot);
  // Reserve the returned tile if a hint already shows that letter elsewhere.
  const waiting=round.picks.findIndex((id,j)=>id==='hint'&&expected(j)===round.keys[key]);
@@ -784,12 +788,12 @@ function enterLetter(i,slot=nextSlot(),tone='tap'){
  round.selected=null;
  round.picks[slot]=i;
  round.history.push(slot);
- round.skip='';round.wrong=[];feedback();updateLetters();sound(tone);
+ round.skip='';feedback();updateLetters();sound(tone);
 }
 function removeLetter(i){
  if(round.solved||!round.history.length)return;
  clearSlot(i===-1?round.history.at(-1):i);
- round.skip='';round.wrong=[];feedback();updateLetters();sound();
+ round.skip='';feedback();updateLetters();sound();
 }
 function hint(){
  const slot=nextSlot();
