@@ -83,7 +83,7 @@ main{outline:0}
 .slot.given{color:#24513d;background:#e4eddb;border-color:#cadac6}
 .slot.filled,.key{color:#133c30;background:#ffe08a;border-color:#e1b453}
 .slot.current{border-color:var(--green);background:#f3fff6}
-.slot.wrong,.choice.wrong{background:#ffe2da;border-color:#d54228;color:#b92c15}
+.slot.wrong,.bubble.misplaced{background:#ffe2da;border-color:#d54228;color:#b92c15}
 .slot.correct{background:#d7f4d5;border-color:#4c9865}
 .feedback{height:83px;font-size:30px;gap:11px;color:#14704b}
 .feedback.error{color:#ac341a}
@@ -94,6 +94,7 @@ main{outline:0}
 .tool{display:flex;align-items:center;font:800 29px Nunito;padding:0 27px}
 .tool:disabled{opacity:.45}
 .tool svg{font-size:36px}
+.tool[data-action="hint"]{justify-content:center;min-width:148px}
 .tools .action{min-width:215px}
 .stack{flex-direction:column;gap:25px;height:191px}
 .stack h2{font-size:64px}
@@ -134,6 +135,8 @@ main{outline:0}
 .choice.role1 b{background:var(--lavender);color:var(--purple)}
 .choice.used{border-radius:20px;background:#dedcd036;border:3px dashed #d9d4c4;color:#c4beab;font-size:34px;box-shadow:none;justify-content:center}
 .choice.moving{opacity:.5}
+.choice.inTransit{justify-content:center;color:#756b58;border:3px dashed #c6baa5;background:#f4f1e6;box-shadow:none}
+.conversation .bubble.misplaced{color:#a52718;background:#ffe2da;box-shadow:inset 0 0 0 3px #d54228,0 3px #dab5a9}
 .ghost{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:680px;background:white;border-radius:20px;padding:15px 24px;box-shadow:0 8px 28px #1b1b1744;pointer-events:none;z-index:5}
 #mistake{position:absolute;top:-120px;left:50%;transform:translateX(-50%);border-radius:43px;font:600 32px Fredoka;color:white}
 #mistake:not(:empty){padding:16px 34px;box-shadow:0 5px 12px #321c0f3b;background:#bf422c}
@@ -519,7 +522,6 @@ const icons = {
  close:'<path d="m5 5 14 14M19 5 5 19"/>',
  erase:'<path d="M8 5h13v14H8l-6-7zM12 9l6 6m0-6-6 6"/>',
  retry:'<path d="M3 4v6h6M3.4 10a9 9 0 1 1 1 7"/>',
- hint:'<path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/>',
  rays:'<path stroke-width="3" d="m20 7-5-4m3 10-14-1m16 6-7 3"/>'
 };
 function icon(key){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>'}
@@ -544,15 +546,16 @@ const lines=[
  'Bitte schön!'
 ];
 const tips=[
- ['Wähle die Buchstaben für die Mehrzahl. Schreibe auch den Artikel. Die grünen Buchstaben stehen schon da. Klicke dann auf „Prüfen“.','Çoğul biçimi artikeliyle birlikte yaz. Yeşil harfler hazır. Ekrandaki harfleri veya klavyeyi kullan. „Prüfen“ ile kontrol et. Silmek için harfe dokun ya da geri sil tuşunu kullan.'],
- ['Wähle rechts den nächsten Satz oder ziehe ihn in den Dialog. Grün steht für den Verkäufer, Lila für den Kunden.','Sağdan sıradaki cümleyi seç veya soldaki konuşmaya sürükle. Yeşil satıcıyı, mor müşteriyi gösterir. Satıcının ürünlerini tanıttığı cümleyle başla.']
+ ['Schreibe die Mehrzahl mit Artikel. Die grünen Buchstaben sind vorgegeben. Du hast zwei Tipps pro Wort. Klicke dann auf „Prüfen“.','Çoğul biçimi artikeliyle yaz. Yeşil harfler hazır. Ekranı veya klavyeyi kullan. Her kelime için iki ipucun var. Silmek için harfe dokun. „Prüfen“ ile kontrol et.'],
+ ['Wähle einen Satz oder ziehe ihn in den Dialog. Passt er nicht, wird die Sprechblase rot und der Satz geht zurück.','Repliği seç veya konuşmaya sürükle. Sırası yanlışsa balon kırmızıya döner ve replik sağdaki listeye geri gelir. Yeşil satıcıyı, mor müşteriyi gösterir.']
 ];
 const game=$('game');
 let screen='home', audioOn=true, context, index=0, round, order, step=0;
 let completed=[false,false],musicOn=true,musicPlayer;
 const progressKey='auf-dem-markt.lektion4b.v1';
+const hintLimit=2;
 function save(){
- const active=round && {keys:round.keys,picks:round.picks,solved:round.solved};
+ const active=round && {keys:round.keys,picks:round.picks,solved:round.solved,hints:round.hints};
  try{
  localStorage.setItem(progressKey,JSON.stringify({index,active,order,step,completed,audioOn,musicOn}));
  }catch{}
@@ -584,6 +587,7 @@ function restore(){
  pool.splice(slot,1);
  }
  round.keys=keys;round.picks=picks;
+ if(Number.isInteger(data.active.hints))round.hints=Math.max(0,Math.min(hintLimit,data.active.hints));
  round.solved=solved===true&&[...round.target].every((c,i)=>answer(i)===c);
  }catch{}
 }
@@ -648,6 +652,7 @@ $('close').onclick=$('ok').onclick=()=>$('instructions').close();
 function label(i){return '<span class="label '+(i?'orange':'')+'">'+icon(i?'chat':'pencil')+'</span>'}
 function show(page,html,part){
  cancelDrag();
+ cancelPlacement();
  screen=page;
  $('stage').classList.toggle('dialogue',page==='talk');
  $('stage').classList.toggle('play',page!=='home');
@@ -661,7 +666,7 @@ function show(page,html,part){
 function resumeBadge(i){
  const count=i?step:index+Number(Boolean(round?.solved));
  const total=i?lines.length:words.length;
- const active=i?step>0&&step<total:index<total&&(index>0||round?.picks.length);
+ const active=i?step>0&&step<total:index<total&&(index>0||round?.picks.length||round?.hints);
  return active?'<span class="resume">Weiter · '+count+' / '+total+'</span>':'';
 }
 function home(){
@@ -672,7 +677,7 @@ function home(){
  <span class="photo"><img src="${covers[i]}" alt=""></span>${resumeBadge(i)}
  ${completed[i]?'<span class="done">'+icon('check')+' Geschafft!</span>':''}
  <span class="caption">${title}<span class="arrow">${icon('arrow')}</span></span></button>`).join('')}</div>
- ${(index||round?.picks.length||step||completed.some(Boolean))?`<button class="resetAll" data-action="clear">${icon('retry')} Fortschritt zurücksetzen</button>`:''}
+ ${(index||round?.picks.length||round?.hints||step||completed.some(Boolean))?`<button class="resetAll" data-action="clear">${icon('retry')} Fortschritt zurücksetzen</button>`:''}
  <dialog id="clearModal" aria-labelledby="clearTitle"><h2 id="clearTitle">Fortschritt zurücksetzen?</h2>
  <p lang="tr">İki etkinlikteki ilerlemen silinecek. Baştan başlamak istiyor musun?</p>
  <div class="row">${button('cancel','Abbrechen','close','action alt')}${button('confirm','Zurücksetzen','retry')}</div></dialog></div>`);
@@ -708,7 +713,7 @@ function newRound(){
  const [,plural,prefix]=words[index],target=plural.replace(' ','');
  const missing=[...target.slice(0,3),...target.slice(3+prefix.length)];
  const extras=shuffled([...'snruoetmadilfkpbä'].filter(x=>!target.toLowerCase().includes(x))).slice(0,14-missing.length);
- round={target,prefix,keys:shuffled([...missing,...extras]),picks:[],solved:false,wrong:[]};
+ round={target,prefix,keys:shuffled([...missing,...extras]),picks:[],solved:false,wrong:[],hints:0};
 }
 function wordPage(){
  const pos=(index%3*50)+'% '+(index>2?100:0)+'%';
@@ -717,7 +722,7 @@ function wordPage(){
  <section class="plural">${progress(index,5)}<h2 class="eyebrow">Mehrzahl</h2>
  <div class="slots" id="slots"></div><div class="feedback" id="msg"></div>
  <div class="keys" id="keys">${round.keys.map((k,i)=>`<button class="key" data-action="key" data-i="${i}">${k}</button>`).join('')}</div>
- <div class="tools" id="tools">${button('hint','Tipp','hint','tool')}${button('erase','Löschen','erase','tool')}${button('check','Prüfen','check')}</div>
+ <div class="tools" id="tools"><button class="tool" data-action="hint">Tipp</button>${button('erase','Löschen','erase','tool')}${button('check','Prüfen','check')}</div>
  </section></div>`,0);
  updateLetters();
  if(round.solved)wordSuccess();
@@ -735,6 +740,9 @@ function updateLetters(){
  return value&&!given(i)&&!r.solved?`<button class="slot ${state}" aria-label="${value} entfernen" data-action="remove" data-i="${j}">${value}</button>`:`<span class="slot ${state}">${value||''}</span>`
  }).join('');
  document.querySelectorAll('.key').forEach((b,i)=>{b.disabled=r.picks.includes(i)||isFull()});
+ const hintButton=document.querySelector('[data-action="hint"]'),left=hintLimit-r.hints;
+ hintButton.disabled=!left;
+ hintButton.setAttribute('aria-label',left===0?'Tipp, keine mehr verfügbar':left===1?'Tipp, noch einer verfügbar':'Tipp, noch zwei verfügbar');
  document.querySelector('[data-action="erase"]').disabled=!r.picks.length;
  document.querySelector('[data-action="check"]').disabled=!isFull();
 }
@@ -747,8 +755,10 @@ function removeLetter(i){
  round.skip='';round.picks.splice(i,1);round.wrong=[];feedback();updateLetters();sound();
 }
 function hint(){
+ if(round.solved||round.hints>=hintLimit)return;
  const r=round,i=[...r.target].findIndex((v,n)=>v!==answer(n));
  if(i===-1){check();return}
+ r.hints++;
  r.picks.length=offset(i);
  const key=r.keys.findIndex((k,j)=>k===r.target[i]&&!r.picks.includes(j));
  enterLetter(key);sound('hint');
@@ -801,23 +811,51 @@ function drawTalk(){
  $('choices').innerHTML='<img alt="" src="'+covers[1]+'">'+button('home','Zur Übersicht','arrow');
  }
 }
-let errorTimer,drag;
+let placement,drag;
+function cancelPlacement(){
+ if(!placement)return;
+ const {timer,button,content,bubble,keyboard}=placement;
+ clearTimeout(timer);
+ placement=null;
+ bubble.remove();
+ button.innerHTML=content;
+ button.classList.remove('inTransit');
+ button.disabled=false;
+ $('mistake').textContent='';
+ drawTalk();
+ if(keyboard)button.focus();
+}
 function choose(i){
  if(i<step||screen!=='talk')return;
+ if(placement?.warning)cancelPlacement();
+ if(placement)return;
  const keyboard=document.activeElement.matches('.choice:focus-visible');
- clearTimeout(errorTimer);
- $('mistake').textContent='';
- document.querySelectorAll('.choice.wrong').forEach(el=>el.classList.remove('wrong','shake'));
+ const button=document.querySelector('.choice[data-i="'+i+'"]');
+ const bubble=$('sequence').querySelector('.pending');
+ placement={button,content:button.innerHTML,bubble,keyboard};
+ button.disabled=true;
+ button.classList.add('inTransit');
+ button.textContent='…';
+ bubble.className='bubble role'+(i%2)+' arrived';
+ bubble.removeAttribute('aria-label');
+ bubble.textContent=lines[i];
+ // Give both clicks and drops the same visible placement before feedback.
+ placement.timer=setTimeout(()=>evaluatePlacement(i),340);
+}
+function evaluatePlacement(i){
+ const {button,bubble,keyboard}=placement;
  if(i!==step){
- const b=document.querySelector('.choice[data-i="'+i+'"]');
- b.classList.add('wrong');shake(b);sound('bad');
- const toast=$('mistake');
- toast.textContent='Versuch es noch einmal!';
- errorTimer=setTimeout(()=>{toast.textContent='';b.classList.remove('wrong','shake')},1400);
+ placement.warning=true;
+ bubble.classList.add('misplaced');
+ shake(bubble);sound('bad');
+ $('mistake').textContent='Versuch es noch einmal!';
+ placement.timer=setTimeout(cancelPlacement,1550);
  return;
  }
+ placement=null;
+ button.disabled=false;
+ button.classList.remove('inTransit');
  step++;drawTalk();
- $('sequence').children[i].classList.add('arrived');
  if(step===lines.length){
  completed[1]=true;save();sound('win');talkModal(true);
  }else{
@@ -827,6 +865,7 @@ function choose(i){
  }
 }
 function talkModal(won){
+ cancelPlacement();
  const modal=$('talkModal');
  modal.innerHTML=`<button class="round dismiss" data-action="dismiss" aria-label="Schließen">${icon('close')}</button>
  <div class="emblem">${icon(won?'check':'retry')}</div>
@@ -850,6 +889,8 @@ function cancelDrag(){
 }
 game.addEventListener('pointerdown',e=>{
  const button=e.target.closest('.choice:enabled');
+ if(button&&placement?.warning)cancelPlacement();
+ if(placement)return;
  if(button&&e.isPrimary&&e.button===0&&!drag){
  button.removeEventListener('click',suppressClick,true);
  drag={button,x:e.clientX,y:e.clientY,id:e.pointerId};
@@ -871,7 +912,7 @@ game.addEventListener('pointermove',e=>{
  const rect=$('stage').getBoundingClientRect(),scale=rect.width/1920;
  drag.ghost.style.left=(e.clientX-rect.left)/scale+'px';
  drag.ghost.style.top=(e.clientY-rect.top)/scale+'px';
- document.querySelector('.pending').classList.toggle('over',insideChat(e));
+ document.querySelector('.pending')?.classList.toggle('over',insideChat(e));
 });
 game.addEventListener('pointerup',e=>{
  if(drag?.id!==e.pointerId)return;
