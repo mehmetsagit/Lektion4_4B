@@ -77,6 +77,9 @@ main{outline:0}
 .slot.given{color:#24513d;background:#e4eddb;border-color:#cadac6}
 .slot.filled,.key{color:#133c30;background:#ffe08a;border-color:#e1b453}
 .slot.current{border-color:var(--green);background:#f3fff6}
+.slot.empty:hover{border-color:var(--green)}
+.slot.empty[aria-pressed=true]{background:#d8f4e4;border-color:var(--green);box-shadow:0 0 0 4px #14715040}
+.slot.empty[aria-pressed=true]::after{content:"";height:43px;width:4px;border-radius:4px;background:var(--green)}
 .slot.wrong,.bubble.misplaced{background:#ffe2da;border-color:#d54228;color:#b92c15}
 .slot.correct{background:#d7f4d5;border-color:#4c9865}
 .feedback{height:83px;font-size:30px;gap:11px;color:#14704b}

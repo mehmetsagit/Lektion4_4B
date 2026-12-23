@@ -83,6 +83,9 @@ main{outline:0}
 .slot.given{color:#24513d;background:#e4eddb;border-color:#cadac6}
 .slot.filled,.key{color:#133c30;background:#ffe08a;border-color:#e1b453}
 .slot.current{border-color:var(--green);background:#f3fff6}
+.slot.empty:hover{border-color:var(--green)}
+.slot.empty[aria-pressed=true]{background:#d8f4e4;border-color:var(--green);box-shadow:0 0 0 4px #14715040}
+.slot.empty[aria-pressed=true]::after{content:"";height:43px;width:4px;border-radius:4px;background:var(--green)}
 .slot.wrong,.bubble.misplaced{background:#ffe2da;border-color:#d54228;color:#b92c15}
 .slot.correct{background:#d7f4d5;border-color:#4c9865}
 .feedback{height:83px;font-size:30px;gap:11px;color:#14704b}
@@ -546,7 +549,7 @@ const lines=[
  'Bitte schön!'
 ];
 const tips=[
- ['Schreibe die Mehrzahl mit Artikel. Die grünen Buchstaben sind vorgegeben. Du hast zwei Tipps pro Wort. Klicke dann auf „Prüfen“.','Çoğul biçimi artikeliyle yaz. Yeşil harfler hazır. Ekranı veya klavyeyi kullan. Her kelime için iki ipucun var. Silmek için harfe dokun. „Prüfen“ ile kontrol et.'],
+ ['Wähle ein leeres Feld und dann einen Buchstaben oder „Tipp“. Ohne Auswahl füllst du das erste freie Feld. Du hast zwei Tipps pro Wort.','Boş kutuya dokun, ardından bir harf seç veya „Tipp“e bas. Seçim yapmazsan ilk boş kutu dolar. Her kelimede iki ipucun var. Silmek için harfe dokun. „Prüfen“ ile kontrol et.'],
  ['Wähle einen Satz oder ziehe ihn in den Dialog. Passt er nicht, wird die Sprechblase rot und der Satz geht zurück.','Repliği seç veya konuşmaya sürükle. Sırası yanlışsa balon kırmızıya döner ve replik sağdaki listeye geri gelir. Yeşil satıcıyı, mor müşteriyi gösterir.']
 ];
 const game=$('game');
@@ -555,7 +558,7 @@ let completed=[false,false],musicOn=true,musicPlayer;
 const progressKey='auf-dem-markt.lektion4b.v1';
 const hintLimit=2;
 function save(){
- const active=round && {keys:round.keys,picks:round.picks,history:round.history,solved:round.solved,hints:round.hints};
+ const active=round && {keys:round.keys,picks:round.picks,history:round.history,selected:round.selected,solved:round.solved,hints:round.hints};
  try{
  localStorage.setItem(progressKey,JSON.stringify({index,active,order,step,completed,audioOn,musicOn}));
  }catch{}
@@ -579,7 +582,8 @@ function restore(){
  newRound();
  const {keys,picks,solved}=data.active;
  if(!Array.isArray(keys)||keys.length!==14||!keys.every(k=>typeof k==='string'&&/^[a-zÄä]$/.test(k)))return;
- if(!Array.isArray(picks)||picks.length>round.picks.length||!validIds(picks.filter(id=>id!==null),keys.length))return;
+ if(!Array.isArray(picks)||picks.length>round.picks.length||!validIds(picks.filter(id=>id!==null&&id!=='hint'),keys.length))return;
+ if(picks.filter(id=>id==='hint').length>Math.min(hintLimit,data.active.hints||0))return;
  const pool=keys.slice();
  for(const c of [...round.target].filter((_,i)=>!given(i))){
  const slot=pool.indexOf(c);
@@ -589,6 +593,8 @@ function restore(){
  // Older saves only include the filled prefix. Leave all other slots empty.
  round.keys=keys;
  picks.forEach((id,j)=>round.picks[j]=id);
+ const selected=data.active.selected;
+ if(Number.isInteger(selected)&&round.picks[selected]===null)round.selected=selected;
  const filled=round.picks.flatMap((id,j)=>id===null?[]:[j]);
  const history=data.active.history;
  round.history=validIds(history,round.picks.length)&&history.length===filled.length&&history.every(j=>filled.includes(j))?history:filled;
@@ -718,7 +724,7 @@ function newRound(){
  const [,plural,prefix]=words[index],target=plural.replace(' ','');
  const missing=[...target.slice(0,3),...target.slice(3+prefix.length)];
  const extras=shuffled([...'snruoetmadilfkpbä'].filter(x=>!target.toLowerCase().includes(x))).slice(0,14-missing.length);
- round={target,prefix,keys:shuffled([...missing,...extras]),picks:Array(missing.length).fill(null),history:[],solved:false,wrong:[],hints:0};
+ round={target,prefix,keys:shuffled([...missing,...extras]),picks:Array(missing.length).fill(null),selected:null,history:[],solved:false,wrong:[],hints:0};
 }
 function wordPage(){
  const pos=(index%3*50)+'% '+(index>2?100:0)+'%';
@@ -734,8 +740,19 @@ function wordPage(){
 }
 function given(i){return i>=3&&i<3+round.prefix.length}
 function offset(i){return i<3?i:i-round.prefix.length}
-function answer(i){return given(i)?round.target[i]:round.keys[round.picks[offset(i)]]}
-function nextSlot(){return round.picks.indexOf(null)}
+function expected(slot){return round.target[slot<3?slot:slot+round.prefix.length]}
+function answer(i){
+ const pick=round.picks[offset(i)];
+ return given(i)||pick==='hint'?round.target[i]:round.keys[pick];
+}
+function nextSlot(){return round.selected??round.picks.indexOf(null)}
+function selectSlot(j){
+ if(round.solved||round.picks[j]!==null)return;
+ round.selected=round.selected===j?null:j;
+ round.skip='';
+ updateLetters();
+ $('slots').querySelector('[data-i="'+j+'"]').focus({preventScroll:true});
+}
 function isFull(){return nextSlot()===-1}
 function updateLetters(){
  save();
@@ -743,21 +760,28 @@ function updateLetters(){
  $('slots').innerHTML=[...r.target].map((letter,i)=>{
  const value=answer(i),j=offset(i);
  const state=r.solved?'correct':given(i)?'given':r.wrong.includes(i)?'wrong':value?'filled':nextSlot()===j?'current':'';
+ if(!value)return `<button class="slot empty ${state}" aria-label="Feld ${i+1}" aria-pressed="${r.selected===j}" data-action="select" data-i="${j}"></button>`;
  return value&&!given(i)&&!r.solved?`<button class="slot ${state}" aria-label="${value} entfernen" data-action="remove" data-i="${j}">${value}</button>`:`<span class="slot ${state}">${value||''}</span>`
  }).join('');
  document.querySelectorAll('.key').forEach((b,i)=>{b.disabled=r.picks.includes(i)||isFull()});
  const hintButton=document.querySelector('[data-action="hint"]'),left=hintLimit-r.hints;
- hintButton.disabled=!left;
- hintButton.setAttribute('aria-label',left===0?'Tipp, keine mehr verfügbar':left===1?'Tipp, noch einer verfügbar':'Tipp, noch zwei verfügbar');
+ hintButton.disabled=!left||isFull();
+ hintButton.setAttribute('aria-label',left===0?'Tipp, keine mehr verfügbar':isFull()?'Tipp, kein leeres Feld':left===1?'Tipp, noch einer verfügbar':'Tipp, noch zwei verfügbar');
  document.querySelector('[data-action="erase"]').disabled=!r.history.length;
  document.querySelector('[data-action="check"]').disabled=!isFull();
 }
 function clearSlot(slot){
+ const key=round.picks[slot];
  round.picks[slot]=null;
  round.history=round.history.filter(j=>j!==slot);
+ // Reserve the returned tile if a hint already shows that letter elsewhere.
+ const waiting=round.picks.findIndex((id,j)=>id==='hint'&&expected(j)===round.keys[key]);
+ if(waiting!==-1)round.picks[waiting]=key;
 }
 function enterLetter(i,slot=nextSlot(),tone='tap'){
- if(round.solved||i<0||round.picks.includes(i)||slot<0)return;
+ if(round.solved||round.picks[slot]!==null)return;
+ if(i!=='hint'&&(!Number.isInteger(i)||!round.keys[i]||round.picks.includes(i)))return;
+ round.selected=null;
  round.picks[slot]=i;
  round.history.push(slot);
  round.skip='';round.wrong=[];feedback();updateLetters();sound(tone);
@@ -768,21 +792,12 @@ function removeLetter(i){
  round.skip='';round.wrong=[];feedback();updateLetters();sound();
 }
 function hint(){
- if(round.solved||round.hints>=hintLimit)return;
- const r=round,i=[...r.target].findIndex((v,n)=>v!==answer(n));
- if(i===-1){check();return}
- const letter=r.target[i];
- let key=r.keys.findIndex((k,j)=>k===letter&&!r.picks.includes(j));
- if(key===-1){
- // Reuse only a misplaced copy of the letter, never a correct one.
- const source=[...r.target].findIndex((c,n)=>!given(n)&&c!==letter&&answer(n)===letter);
- if(source===-1)return;
- key=r.picks[offset(source)];
- clearSlot(offset(source));
- }
- clearSlot(offset(i));
- r.hints++;
- enterLetter(key,offset(i),'hint');
+ const slot=nextSlot();
+ if(round.solved||round.hints>=hintLimit||slot<0)return;
+ const key=round.keys.findIndex((k,j)=>k===expected(slot)&&!round.picks.includes(j));
+ // A misplaced tile must stay put, even when it is the only copy of this letter.
+ round.hints++;
+ enterLetter(key===-1?'hint':key,slot,'hint');
 }
 function check(){
  if(round.solved||!isFull())return;
@@ -970,7 +985,7 @@ game.addEventListener('click',e=>{
  confirm:()=>{
  $('clearModal').close();index=step=0;round=order=null;completed=[false,false];save();home();
  },
- start:()=>{sound();start(i)},key:()=>enterLetter(i),remove:()=>removeLetter(i),erase:()=>removeLetter(-1),
+ start:()=>{sound();start(i)},key:()=>enterLetter(i),select:()=>selectSlot(i),remove:()=>removeLetter(i),erase:()=>removeLetter(-1),
  hint,check,next:advance,sentence:()=>choose(i),reset:()=>talkModal(false),
  dismiss:()=>$('talkModal').close(),restart:()=>{$('talkModal').close();start(1,true)},
  again:()=>start(+game.dataset.result,true),goTalk:()=>start(1),goWord:()=>start(0),home
@@ -988,8 +1003,8 @@ document.addEventListener('keydown',e=>{
  const k=e.key.replace(/[İı]/,'i').toLowerCase();
  // In Paprikas the first missing letter repeats the initial P.
  const pos=nextSlot();
- if(index===3&&pos===4&&round.history.length===4&&round.history.at(-1)===3&&answer(5)==='p'&&k==='a'){removeLetter(3);return}
- if(index!==3&&pos===3&&round.prefix&&k===round.prefix[0].toLowerCase()){round.skip=round.prefix[1];return}
+ if(round.selected===null&&index===3&&pos===4&&round.history.length===4&&round.history.at(-1)===3&&answer(5)==='p'&&k==='a'){removeLetter(3);return}
+ if(round.selected===null&&index!==3&&pos===3&&round.prefix&&k===round.prefix[0].toLowerCase()){round.skip=round.prefix[1];return}
  if(pos===3&&round.skip===k){round.skip='';return}
  round.skip='';
  const j=round.keys.findIndex((v,n)=>v.toLowerCase()===k&&!round.picks.includes(n));
