@@ -97,7 +97,7 @@ function restore(){
  }catch{}
 }
 function syncMusic(){
- const play=musicOn&&!document.hidden;
+ const play=musicOn&&!document.hidden&&!$('rotate').open;
  try{
  if(play){
  context ||= new AudioContext();
@@ -109,8 +109,44 @@ function syncMusic(){
 }
 document.addEventListener('visibilitychange',()=>{if(musicPlayer)syncMusic()});
 restore();
-function scale(){document.documentElement.style.setProperty('--scale',Math.min(innerWidth/1920,innerHeight/1080))}
-addEventListener('resize',scale);scale();
+function scale(){
+ const root=document.documentElement,rotate=$('rotate');
+ const touch=matchMedia('(any-pointer: coarse)').matches||navigator.maxTouchPoints>0;
+ // Keep the 16:9 stage on classroom displays and desktop course frames.
+ const mobile=touch?(innerWidth<=1440||innerHeight<=1024||innerHeight>innerWidth):
+  window.self===window.top&&(innerWidth<=760||innerWidth<=960&&innerHeight<=500);
+ const portrait=mobile&&innerHeight>innerWidth;
+ root.classList.toggle('mobile',mobile);
+ root.style.setProperty('--scale',Math.min(innerWidth/1920,innerHeight/1080));
+ if(portrait!==rotate.open){
+  if(portrait){
+   cancelDrag();
+   cancelPlacement();
+   rotate.showModal();
+  }else rotate.close();
+  if(musicPlayer)syncMusic();
+ }
+ if(!portrait)scrollDialogue();
+}
+function scrollDialogue(){
+ const log=$('sequence');
+ if(log)log.scrollTop=log.scrollHeight;
+ updateScrollIndicator();
+}
+function updateScrollIndicator(){
+ const list=$('choices');
+ if(!list)return;
+ const panel=list.closest('.talk'),range=list.scrollHeight-list.clientHeight;
+ panel.classList.toggle('scrolling',range>1);
+ if(range>1){
+  panel.style.setProperty('--thumb',100*list.clientHeight/list.scrollHeight+'%');
+  panel.style.setProperty('--offset',100*list.scrollTop/range+'%');
+ }
+}
+$('rotate').addEventListener('cancel',event=>event.preventDefault());
+addEventListener('resize',scale);
+addEventListener('pageshow',scale);
+window.visualViewport?.addEventListener('resize',scale);
 function shuffled(values){
  const a=values.slice();
  for(let i=a.length-1;i>0;--i){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
@@ -139,6 +175,7 @@ function settings(){
  configure('sound',audioOn?'sound':'mute',audioOn?'Effekte ausschalten':'Effekte einschalten');
  $('sound').setAttribute('aria-pressed',audioOn);
  configure('full',document.fullscreenElement?'exit':'full',document.fullscreenElement?'Vollbild verlassen':'Vollbild');
+ $('full').hidden=!document.fullscreenEnabled||!document.documentElement.requestFullscreen;
 }
 settings();
 $('sound').onclick=()=>{audioOn=!audioOn;settings();save();sound()};
@@ -324,6 +361,7 @@ function talkPage(){
  <div id="mistake" role="status"></div></section>
  <dialog id="talkModal" aria-labelledby="modalTitle"></dialog>`);
  $('brand').insertAdjacentHTML('beforeend','<div class="crumb">der Einkaufsdialog</div>');
+ $('choices').addEventListener('scroll',updateScrollIndicator,{passive:true});
  drawTalk();
 }
 function drawTalk(){
@@ -341,6 +379,7 @@ function drawTalk(){
  $('choices').className='review';
  $('choices').innerHTML='<img alt="" src="'+covers[1]+'">'+button('home','Zur Übersicht','arrow');
  }
+ scrollDialogue();
 }
 let placement,drag;
 function cancelPlacement(){
@@ -370,6 +409,7 @@ function choose(i){
  bubble.className='bubble role'+(i%2)+' arrived';
  bubble.removeAttribute('aria-label');
  bubble.textContent=lines[i];
+ scrollDialogue();
  // Give both clicks and drops the same visible placement before feedback.
  placement.timer=setTimeout(()=>evaluatePlacement(i),340);
 }
@@ -436,11 +476,12 @@ game.addEventListener('pointermove',e=>{
  if(drag?.id!==e.pointerId)return;
  if(!drag.ghost){
  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9)return;
+ if(e.pointerType==='touch'&&Math.abs(e.clientY-drag.y)>Math.abs(e.clientX-drag.x))return;
  const ghost=document.createElement('div');
  ghost.className='ghost';ghost.textContent=drag.button.querySelector('span').textContent;
  $('stage').append(ghost);drag.ghost=ghost;drag.button.classList.add('moving');
  }
- const rect=$('stage').getBoundingClientRect(),scale=rect.width/1920;
+ const rect=$('stage').getBoundingClientRect(),scale=rect.width/$('stage').offsetWidth;
  drag.ghost.style.left=(e.clientX-rect.left)/scale+'px';
  drag.ghost.style.top=(e.clientY-rect.top)/scale+'px';
  document.querySelector('.pending')?.classList.toggle('over',insideChat(e));
@@ -507,3 +548,4 @@ document.addEventListener('keydown',e=>{
  }
 });
 home();
+scale();

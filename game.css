@@ -2,8 +2,10 @@
 @font-face{font-family:Nunito;src:url(assets/nunito.woff2);font-weight:200 1000}
 :root{--ink:#123f32;--green:#147150;--cream:#fffbeb;--gold:#ffcd44;--shadow:0 7px 0 #e5d7b7,0 19px 38px #271c0d59;--lift:0 5px 0 #ded4b9,0 9px 15px #261c1344}
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#0e251f;color:var(--ink);font:800 30px/1.2 Nunito,"Segoe UI",sans-serif;user-select:none;-webkit-tap-highlight-color:transparent}
-#stage{position:absolute;top:50%;left:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--scale,1));overflow:hidden;isolation:isolate;background:url(assets/market.webp) center/cover}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#0e251f;color:var(--ink);font:800 30px/1.2 Nunito,"Segoe UI",sans-serif;user-select:none;-webkit-tap-highlight-color:transparent}
+/* Center in the viewport used by scale(), even inside a collapsed SCORM wrapper. */
+#stage{position:fixed;top:50vh;left:50vw;width:1920px;height:1080px;transform-origin:center;transform:translate(-50%,-50%) scale(var(--scale,1));overflow:hidden;isolation:isolate;background:url(assets/market.webp) center/cover}
 #stage:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 65% 55% at 50% 31%,#081e139c,transparent 90%),linear-gradient(#112e171a,transparent 90%);transition:.3s}
 #stage.play:before{background:#0e2a2099;backdrop-filter:blur(6px)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .16s,background-color .16s,box-shadow .16s}
@@ -170,3 +172,140 @@ dialog h2{font-size:55px}
 @keyframes enter{from{opacity:0;translate:0 15px}}
 .home,.task,.talk,.summary,.bubble.arrived{animation:enter .3s ease-out}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#confetti,#sparkles{display:none}}
+
+/* Handheld screens use the available landscape area without shrinking tap targets. */
+#full[hidden]{display:none}
+.mobile{
+ --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
+ --left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);
+ --shadow:0 4px 0 #e5d7b7,0 8px 18px #271c0d59;--lift:0 3px 0 #ded4b9,0 4px 9px #261c1344;
+ -webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none
+}
+.mobile body{font-size:clamp(14px,2vw,22px);-webkit-user-select:none}
+.mobile #stage{
+ position:fixed;inset:var(--top) var(--right) var(--bottom) var(--left);width:auto;height:auto;transform:none;
+ container-type:size;--pad:clamp(6px,1.6cqh,14px);--bar:clamp(38px,11cqh,58px);
+ --edge:clamp(8px,2cqw,32px);--start:calc(var(--bar) + var(--pad)*2 + 5px)
+}
+.mobile header,.mobile .dialogue header{inset:var(--pad) var(--edge) auto}
+.mobile nav,.mobile #brand{gap:clamp(6px,1cqw,14px)}
+.mobile .round,.mobile .refresh{width:var(--bar);height:var(--bar);font-size:calc(var(--bar)*.54);border-width:2px;box-shadow:var(--lift)}
+.mobile .lesson,.mobile .crumb{height:var(--bar);font-size:clamp(14px,2.4cqw,25px);padding:0 13px;gap:8px;border-width:2px;box-shadow:var(--lift)}
+.mobile .flag{width:calc(var(--bar)*.56);height:calc(var(--bar)*.56)}
+.mobile #heading{left:6%;right:calc(4 * var(--bar) + 4cqw);transform:none}
+.mobile #heading h1{font-size:clamp(16px,3.6cqw,40px);text-shadow:0 2px 5px #11332a}
+.mobile main{position:absolute;inset:var(--start) var(--edge) calc(var(--pad) + 5px)}
+.mobile .home{height:100%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.6cqh,16px)}
+.mobile .hero{font-size:min(9cqw,13cqh);gap:.23em;letter-spacing:-.02em;-webkit-text-stroke:.1em #123b2c;filter:drop-shadow(0 .055em 0 #123b2c) drop-shadow(0 .07em .08em #14261e88)}
+.mobile .hero svg{width:.5em;height:.6em}
+.mobile .invite{margin:0;font-size:clamp(14px,4.6cqh,30px)}
+.mobile .cards{margin:0;gap:3cqw;min-height:0;flex:1;width:min(91cqw,164cqh);max-height:55cqh}
+.mobile .card{min-width:0;flex:1;display:flex;flex-direction:column;padding:clamp(5px,1.4cqh,10px) clamp(5px,1.4cqh,10px) 0;border-radius:clamp(14px,4.6cqh,28px)}
+.mobile .photo{min-height:0;flex:1;width:100%;border-radius:clamp(10px,3cqh,22px)}
+.mobile .caption{width:100%;font-size:min(3.15cqw,5.4cqh);padding:.54em .32em .6em;letter-spacing:-.015em;gap:3px}
+.mobile .arrow{width:1.6em;height:1.6em;font-size:.97em;box-shadow:0 2px 0 #0d4c39}
+.mobile .orange .arrow{box-shadow:0 2px 0 #ae3b11}
+.mobile .done,.mobile .resume{font-size:clamp(11px,3.6cqh,20px);padding:4px 9px;top:10px;bottom:auto;gap:4px}
+.mobile .done{right:11px}
+.mobile .resume{left:11px}
+.mobile .resetAll{margin:3px auto 0;height:clamp(32px,9cqh,48px);font-size:clamp(13px,3.8cqh,20px);gap:6px;padding:3px 14px}
+.mobile .panel,.mobile .talk{border-radius:clamp(15px,4.5cqh,32px)}
+.mobile .task{inset:0;width:auto;height:auto;padding:clamp(7px,2.6cqh,26px);grid-template-columns:24% minmax(0,1fr);gap:1.7cqw}
+.mobile .singular{border-radius:14px;padding:6px 6px 10px;align-self:center;justify-self:center;width:min(100%,54cqh)}
+.mobile .product{border-radius:10px;height:auto;aspect-ratio:1}
+.mobile .eyebrow{font-size:clamp(11px,3.5cqh,20px);letter-spacing:.08em}
+.mobile .singular .eyebrow{margin:1.6cqh 0 3px}
+.mobile .singular h2{font-size:min(3.1cqw,5.6cqh)}
+.mobile .plural{padding:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 20% 11% minmax(0,1fr) 19%;min-width:0;align-items:center;max-height:610px;align-self:center;height:100%}
+.mobile .plural .eyebrow{grid-area:1/1;text-align:left}
+.mobile .progress{grid-area:1/2;font-size:clamp(12px,3.8cqh,21px);gap:5px;margin:0}
+.mobile .progress i{width:clamp(13px,3cqw,35px);height:6px}
+.mobile .progress span{margin-left:4px}
+.mobile .slots,.mobile .feedback,.mobile .keys,.mobile .stack,.mobile .tools{grid-column:1/-1;margin:0;height:100%;min-height:0}
+.mobile .slots{gap:clamp(2px,.45cqw,7px)}
+.mobile .slot{height:90%;max-height:80px;width:min(7.8%,10cqh);min-width:0;font-size:min(4cqw,6.5cqh);border-radius:8px;border-width:1.5px 1.5px 3px}
+.mobile .slot:nth-child(4){margin-left:1.1cqw}
+.mobile .slot.empty[aria-pressed=true]::after{height:55%;width:3px}
+.mobile .feedback{font-size:clamp(12px,3.9cqh,23px);gap:5px}
+.mobile .keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:clamp(6px,2cqh,12px);width:min(100%,111cqh);justify-self:center;padding:0 0 1.4cqh}
+.mobile .key{width:100%;height:100%;border-radius:clamp(8px,2.5cqh,17px);font-size:min(4.6cqw,7cqh);box-shadow:0 3px 0 #d19b36}
+.mobile .key:disabled{box-shadow:0 3px 0 #e0dbca}
+.mobile .stack h2{font-size:min(6cqw,10cqh)}
+.mobile .tools{gap:1.6cqw}
+.mobile .tool,.mobile .action{min-width:0;gap:.35em;font-size:clamp(14px,min(2.7vw,4.9dvh),24px);height:clamp(36px,11dvh,60px);padding:0 1em;border-radius:.7em;box-shadow:0 3px 0 #0c4936}
+.mobile .tools button{min-width:22%;height:85%;padding:0 .82em}
+.mobile .tool svg,.mobile .action svg{font-size:1.08em}
+.mobile .tool,.mobile .action.alt{box-shadow:0 3px 0 #dec27a}
+.mobile .dialogue .action:not(.alt){box-shadow:0 3px 0 var(--purple)}
+.mobile .talk{inset:0;padding:0 1.5cqw 2cqh;grid-template-columns:minmax(0,45fr) minmax(0,55fr);grid-template-rows:clamp(42px,12cqh,74px) minmax(0,1fr);gap:1.6cqh 1.4cqw}
+.mobile .instruction{gap:1.5cqw;border-bottom-width:1px}
+.mobile .instruction h1{font-size:min(3.8cqw,6.4cqh)}
+.mobile .meter{gap:1.4cqw}
+.mobile .meter div{width:16cqw;height:clamp(7px,2.5cqh,15px)}
+.mobile .meter b{min-width:auto;font-size:clamp(14px,4.3cqh,24px)}
+.mobile .refresh{width:clamp(34px,9.6cqh,52px);height:clamp(34px,9.6cqh,52px);font-size:clamp(18px,5cqh,28px);box-shadow:none}
+.mobile .conversation{min-width:0;min-height:0;display:flex;flex-direction:column;padding:5px .9cqw;border-radius:13px}
+.mobile .people{height:clamp(32px,9cqh,50px);margin:0 0 4px;flex:none}
+.mobile .people span,.mobile .choice b{width:auto;padding:4px 6px;border-radius:7px;font-size:clamp(11px,1.68cqw,18px)}
+.mobile .people span:first-child{margin-left:2em;padding-left:.85em}
+.mobile .people span:last-child{margin-right:2em;padding-right:.85em}
+.mobile .people span:before{width:2.25em;height:2.25em;border-width:2px;left:-2em}
+.mobile .people span:last-child:before{left:auto;right:-2em}
+.mobile #sequence,.mobile #choices,.mobile .summary,.mobile dialog{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b5a98d transparent;touch-action:pan-y pinch-zoom}
+.mobile #sequence{gap:6px;padding:3px 4px 6px}
+.mobile .bubble{font-size:clamp(13px,1.97cqw,21px);line-height:1.23;padding:.35em .65em;max-width:94%;border-radius:11px 11px 11px 0}
+.mobile .bubble.role1{border-radius:11px 11px 0 11px}
+.mobile .pending{min-width:50px;border-width:2px}
+.mobile #choices{gap:7px;padding:2px 9px 6px;grid-auto-rows:minmax(max-content,1fr);scrollbar-width:none}
+.mobile #choices::-webkit-scrollbar{display:none}
+.mobile .talk.scrolling::after{content:"";position:absolute;grid-area:2/2;right:0;top:1%;bottom:1%;width:5px;border-radius:6px;background:linear-gradient(#9765d5,#9765d5) 0 var(--offset)/100% var(--thumb) no-repeat #eae2d4;pointer-events:none}
+.mobile .choice{border:1px solid #e4ddcd;min-height:40px;padding:5px 6px;gap:8px;box-shadow:0 2px #e4ddcd;border-radius:10px;font-size:clamp(13px,1.92cqw,21px);line-height:1.18;touch-action:pan-y pinch-zoom}
+.mobile .choice b{min-width:6.1em}
+.mobile .choice.used{min-height:24px;border:1px dashed #d9d4c4;box-shadow:none}
+.mobile #choices.review{gap:3cqh;overflow:hidden}
+.mobile .review img{min-height:0;width:90%;height:65%;border-radius:14px;object-position:50% 20%}
+.mobile .ghost{font-size:clamp(13px,2cqw,22px);max-width:42cqw;padding:8px 12px;border-radius:10px}
+.mobile #mistake:not(:empty){top:calc(0px - var(--start) + var(--pad));font-size:clamp(13px,2cqw,21px);white-space:nowrap;padding:0 10px;line-height:var(--bar);z-index:3}
+.mobile .summary{top:50%;width:min(92%,94cqh);max-height:100%;padding:3cqh 4cqw}
+.mobile .prize{width:14cqh;height:14cqh;box-shadow:0 0 0 3px #ffda74}
+.mobile .summary h2{font-size:6.7cqh;margin:1.1cqh 0 .5cqh}
+.mobile .summary p{font-size:clamp(12px,3.7cqh,23px);margin-bottom:1.4cqh}
+.mobile .result-line{font-size:clamp(13px,3.8cqh,23px);padding:.7cqh 0;border-width:1px}
+.mobile .summary .row{margin-top:2.4cqh;gap:1.4cqw}
+.mobile .summary .action{font-size:clamp(13px,3.9cqh,22px);padding:0 .7em;white-space:nowrap}
+.mobile dialog{transform:none;width:min(660px,86vw);max-height:calc(94dvh - var(--top) - var(--bottom));padding:clamp(15px,4dvh,32px);border-radius:24px}
+.mobile dialog h2{font-size:clamp(22px,6.5dvh,36px)}
+.mobile #close,.mobile .dismiss{width:36px;height:36px;font-size:20px;top:9px;right:12px}
+.mobile .help-row{gap:12px;margin:14px 0;font-size:clamp(14px,1.9vw,20px)}
+.mobile .help-row p[lang]{margin-top:5px;font-size:clamp(13px,1.8vw,18px)}
+.mobile .label{min-width:42px;height:44px;font-size:21px;border-radius:14px;border-width:2px}
+.mobile #ok{margin:10px auto 4px}
+.mobile .emblem{width:58px;height:58px;font-size:32px;margin-bottom:10px}
+.mobile #talkModal .row,.mobile #clearModal .row{gap:12px;margin:16px 0 6px}
+.mobile #clearModal p,.mobile #talkModal p{margin:12px 0}
+@media(max-height:345px) and (orientation:landscape){
+ .mobile .home{gap:4px}
+ .mobile .hero{font-size:12cqh}
+ .mobile .summary{width:85%;padding:2cqh 5cqw}
+ .mobile .prize{display:none}
+ .mobile .singular{width:min(100%,48cqh)}
+ .mobile .tools button{height:94%}
+}
+@media(max-width:640px) and (orientation:landscape){
+ .mobile .task{grid-template-columns:20% minmax(0,1fr)}
+ .mobile .singular h2{font-size:3cqw}
+ .mobile .choice{gap:5px;padding:5px;font-size:12.5px}
+ .mobile .people span{font-size:10px}
+ .mobile .talk{grid-template-columns:minmax(0,43fr) minmax(0,57fr)}
+ .mobile #heading{left:8%}
+}
+/* The orientation notice stays above the game, including any open help dialog. */
+#rotate{transform:none;outline:none;overflow:auto;width:min(86vw,400px);max-height:90dvh;padding:clamp(24px,8vw,40px) 22px;border-radius:32px;box-shadow:0 6px #e4d4ac,0 18px 42px #001e17aa}
+#rotate::backdrop{background:linear-gradient(#052b2080,#042b21a6),url(assets/market.webp) center/cover}
+#rotate h2{font-size:clamp(24px,7.2vw,33px);line-height:1.1}
+#rotate p{margin:14px auto 0;max-width:27ch;font:700 clamp(16px,4.5vw,19px)/1.4 Nunito,"Segoe UI",sans-serif;color:#426355}
+.turnIcon{display:grid;place-items:center;margin:0 auto 24px;background:#ffdc73;border-radius:50%;width:clamp(94px,27vw,122px);aspect-ratio:1}
+.turnIcon svg{width:77%;height:77%}
+.phone{transform-origin:50px 50px;transform:rotate(65deg)}
+@media(prefers-reduced-motion:no-preference){.phone{animation:turn 2.6s ease-in-out infinite}}
+@keyframes turn{0%,12%{transform:rotate(0deg)}55%,82%{transform:rotate(90deg)}100%{transform:rotate(0deg)}}
